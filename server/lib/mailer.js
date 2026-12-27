@@ -16,7 +16,7 @@
 
 const nodemailer = require('nodemailer');
 
-const DEFAULT_RECIPIENT = 'tenting.kville@gmail.com';
+const DEFAULT_RECIPIENT = ['tenting.kville@gmail.com', 'headlinemonitor@gmail.com'];
 
 let _transport = null;
 
@@ -54,12 +54,13 @@ async function sendMail({ subject, text, to }) {
   const recipient = to || process.env.MAIL_TO || DEFAULT_RECIPIENT;
 
   try {
-    await getTransport().sendMail({
+    const info = await getTransport().sendMail({
       from: `"K-Ville Nation" <${process.env.MAIL_USER}>`,
       to: recipient,
       subject,
       text,
     });
+    if (info.rejected?.length) return { sent: false, reason: 'recipient-rejected' };
     return { sent: true };
   } catch (error) {
     console.error('[mailer] send failed:', error.message);

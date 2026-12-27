@@ -1,15 +1,5 @@
-/**
- * Tells the VPs of Tenting when a tent's Airtable record is broken in a way
- * its captain cannot repair.
- *
- * Deliberately narrow: it fires only for stored-data problems, never for a
- * captain's own mistakes (removing themselves, adding a 13th member). Those
- * are self-correctable and would be pure noise.
- *
- * Like the mailer, this never throws into a request path — a captain's page
- * must load whether or not we managed to tell anyone about it.
- */
-
+// Share the MongoDB alert history across Render processes. A failed delivery
+// must not suppress the next attempt for a full day.
 const BlockedTentNotice = require('../models/BlockedTentNotice');
 const { diagnoseTent } = require('./tentDiagnostics');
 const { sendMail, DEFAULT_RECIPIENT } = require('./mailer');
@@ -54,6 +44,32 @@ async function notifyIfBlocked(tent, actorNetID) {
     const diagnosis = diagnoseTent(tent);
     if (diagnosis.ok) return { notified: false, reason: 'healthy' };
 
+    return await sendNotice(tent, diagnosis,
+      `[K-Ville] Tent ${tent.order} roster is blocked — needs a VP fix`,
+      buildBody(tent, diagnosis, actorNetID));
+  } catch (error) {
+    console.error('[blockedTentNotifier] failed:', error.message);
+    return { notified: false, reason: error.message };
+  }
+}
+
+function notifyDuplicate({ netID, tents }, actorNetID) {
+  const attempted = Boolean(actorNetID);
+  const kind = attempted ? 'Blocked roster change' : 'Duplicate membership in Airtable';
+  const details = tents.map(t => `Tent ${t.order} — ${t.name || t.id}`).join('\n');
+  const message = attempted
+    ? `Captain ${actorNetID} tried to add ${netID} to tent ${tents[0].order}. No change was saved.`
+    : `${netID} appears on multiple tents. Please review these Airtable records immediately.`;
+  const ids = tents.map(t => t.id).sort();
+  const primary = attempted ? tents[0] : tents.find(t => t.id === ids[0]);
+  return sendNotice(primary, {
+    signature: JSON.stringify([kind, netID, ids]),
+    problems: [{ code: 'cross-tent', message }],
+  }, '[K-Ville] ' + kind, message + '\n\n' + details);
+}
+
+async function sendNotice(tent, diagnosis, subject, text) {
+  try {
     const now = new Date();
     const cutoff = new Date(now.getTime() - RESEND_AFTER_MS);
 
@@ -98,8 +114,14 @@ async function notifyIfBlocked(tent, actorNetID) {
       }
     }
 
-    const subject = `[K-Ville] Tent ${tent.order} roster is blocked — needs a VP fix`;
-    const result = await sendMail({ subject, text: buildBody(tent, diagnosis, actorNetID) });
+    const result = await sendMail({ subject, text });
+    if (!result.sent) {
+      console.error('[roster notice] Delivery failed:', result.reason);
+      await BlockedTentNotice.updateOne(
+        { tentRecordId: tent.id, signature: diagnosis.signature, lastSentAt: now },
+        { $set: { lastSentAt: new Date(0) }, $inc: { timesSent: -1 } }
+      );
+    }
 
     return {
       notified: result.sent,
@@ -112,4 +134,4 @@ async function notifyIfBlocked(tent, actorNetID) {
   }
 }
 
-module.exports = { notifyIfBlocked, RESEND_AFTER_MS, DEFAULT_RECIPIENT };
+module.exports = { notifyDuplicate, notifyIfBlocked, RESEND_AFTER_MS, DEFAULT_RECIPIENT };

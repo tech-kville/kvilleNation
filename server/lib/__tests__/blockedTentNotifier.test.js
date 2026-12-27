@@ -11,6 +11,7 @@ jest.mock('../mailer', () => ({
 jest.mock('../../models/BlockedTentNotice', () => ({
   findOneAndUpdate: jest.fn(),
   create: jest.fn(),
+  updateOne: jest.fn(),
 }));
 
 const { sendMail } = require('../mailer');
@@ -114,4 +115,18 @@ describe('notifyIfBlocked', () => {
 
     console.error.mockRestore();
   });
+});
+
+test('distinguishes an attempted duplicate from an existing one and allows retry after failure', async () => {
+  const { notifyDuplicate } = require('../blockedTentNotifier');
+  const conflict = { netID: 'js456', tents: [healthyTent, { ...healthyTent, id: 'rec2', order: 77 }] };
+  sendMail.mockResolvedValueOnce({ sent: true }).mockResolvedValueOnce({ sent: false, reason: 'offline' });
+  await notifyDuplicate(conflict, 'jd123');
+  await notifyDuplicate(conflict);
+  expect(sendMail.mock.calls[0][0].text).toContain('No change was saved');
+  expect(sendMail.mock.calls[1][0].text).toContain('Tent 77');
+  expect(BlockedTentNotice.updateOne).toHaveBeenCalledWith(
+    expect.objectContaining({ tentRecordId: healthyTent.id }),
+    expect.objectContaining({ $set: { lastSentAt: new Date(0) } })
+  );
 });

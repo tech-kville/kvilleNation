@@ -47,8 +47,8 @@ export default function SeasonToggle({ onSuccess, onError }) {
       setInSeason(newValue);
       onSuccess?.(
         newValue
-          ? 'Season set to IN SEASON – tent counts enabled.'
-          : 'Season set to OFF-SEASON – tent counts disabled.'
+          ? 'Season set to IN SEASON.'
+          : 'Season set to OFF-SEASON.'
       );
     } catch (err) {
       onError?.(err.message || 'Could not update season status.');

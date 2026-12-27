@@ -38,7 +38,7 @@ export default function BlockedTents({ onError }) {
   if (state.blocked.length === 0) {
     return (
       <p className="roster-change-empty">
-        All {state.scanned} tents look healthy — every captain can edit their roster.
+        All {state.scanned} tents have no detected roster issues.
       </p>
     );
   }
@@ -47,7 +47,7 @@ export default function BlockedTents({ onError }) {
     <div className="blocked-tents">
       <p className="roster-change-empty">
         <strong>{state.blocked.length}</strong> of {state.scanned} tents have a data problem
-        that blocks their captain. Fix these in Airtable.
+        that needs review. Check these records in Airtable.
       </p>
 
       {state.blocked.map((tent) => (

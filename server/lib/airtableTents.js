@@ -7,6 +7,9 @@
  */
 
 const axios = require('axios');
+const { duplicateMemberships } = require('./tentMembership');
+const { notifyDuplicate } = require('./blockedTentNotifier');
+const { pacedRequest } = require('./airtablePacing');
 const { getAirtableConfig } = require('./airtableConfig');
 
 /** Thrown when Airtable credentials have not been configured in the LM dashboard. */
@@ -56,8 +59,20 @@ function mapRecord(record) {
 }
 
 /** Every tent, following Airtable's pagination, sorted by Order. */
-async function fetchAllTents() {
+const listings = new Map();
+
+async function fetchAllTents({ fresh = false } = {}) {
   const cfg = await requireConfig();
+  if (fresh) return listTents(cfg);
+  const key = tableUrl(cfg);
+  // Share only overlapping reads. A later visit gets a fresh listing.
+  if (!listings.has(key)) {
+    listings.set(key, listTents(cfg).finally(() => listings.delete(key)));
+  }
+  return listings.get(key);
+}
+
+async function listTents(cfg) {
 
   let allRecords = [];
   let offset;
@@ -65,22 +80,26 @@ async function fetchAllTents() {
     const config = { headers: authHeaders(cfg), params: {} };
     if (offset) config.params.offset = offset;
 
-    const response = await axios.get(tableUrl(cfg), config);
+    const response = await pacedRequest(() => axios.get(tableUrl(cfg), config));
     const { records = [], offset: newOffset } = response.data;
     allRecords = allRecords.concat(records);
     offset = newOffset;
   } while (offset);
 
-  return allRecords.map(mapRecord).sort((a, b) => a.order - b.order);
+  const tents = allRecords.map(mapRecord).sort((a, b) => a.order - b.order);
+  for (const conflict of duplicateMemberships(tents)) {
+    void notifyDuplicate(conflict);
+  }
+  return tents;
 }
 
 /** A single tent by Airtable record id, or null if it no longer exists. */
 async function fetchTentById(recordId) {
   const cfg = await requireConfig();
   try {
-    const response = await axios.get(`${tableUrl(cfg)}/${recordId}`, {
+    const response = await pacedRequest(() => axios.get(`${tableUrl(cfg)}/${recordId}`, {
       headers: authHeaders(cfg),
-    });
+    }));
     return mapRecord(response.data);
   } catch (error) {
     if (error.response?.status === 404) return null;
@@ -89,13 +108,16 @@ async function fetchTentById(recordId) {
 }
 
 /** Write fields back to a tent record. `fields` uses Airtable's column names. */
-async function patchTent(recordId, fields) {
+async function patchTent(recordId, fields, beforeSend) {
   const cfg = await requireConfig();
-  const response = await axios.patch(
-    `${tableUrl(cfg)}/${recordId}`,
-    { fields },
-    { headers: authHeaders(cfg) }
-  );
+  const response = await pacedRequest(async () => {
+    await beforeSend?.();
+    return axios.patch(
+      `${tableUrl(cfg)}/${recordId}`,
+      { fields },
+      { headers: authHeaders(cfg), timeout: 10000 }
+    );
+  }, beforeSend ? 1500 : Infinity);
   return mapRecord(response.data);
 }
 

@@ -1,205 +1,78 @@
-/* Roster editor — lives inside the tent card on the profile page. */
-
-.roster-editor {
-  margin-top: 1.5rem;
+.roster-page {
+  --navy: #012169;
+  --line: #dce4ef;
+  width: min(820px, 94%);
+  margin: 2rem auto 5rem;
+  padding: clamp(18px, 4vw, 42px);
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px #1027541a;
+  color: #192c4e;
+  overflow-wrap: anywhere;
   text-align: left;
 }
-
-.roster-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 0.25rem;
-}
-
-.roster-count {
-  font-size: 0.85rem;
-  color: #6b7280;
-  font-variant-numeric: tabular-nums;
-}
-
-.roster-window-note {
-  margin: 0 0 0.75rem;
-  font-size: 0.9rem;
-  color: #4b5563;
-}
-
-/* Member rows */
-
-.roster-list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.roster-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+.roster-page h1 { color: var(--navy); font-size: clamp(1.8rem, 5vw, 2.35rem); font-weight: 750; letter-spacing: -.035em; margin: 0 0 24px; }
+.roster-page h2 { font-size: 1.25rem; color: var(--navy); font-weight: 650; margin: 0; outline: none; }
+.roster-page p, .roster-page footer { margin: 12px 0; color: #50627d; font-size: .95rem; }
+.roster-page footer { margin: 26px 0 0; text-align: center; }
+.roster-page a { color: #124ea8; text-decoration: underline; }
+.roster-page .rc-row { display: flex; align-items: center; flex-direction: row; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rc-badge { display: inline-block; border-radius: 20px; padding: 4px 11px; font-size: .82rem; font-weight: 650; color: var(--navy); background: #edf3ff; }
+.roster-page td .rc-badge { background: #fff0cf; color: #754400; margin-left: 6px; }
+.roster-page table { width: 100%; border-collapse: collapse; margin-top: 20px; table-layout: fixed; }
+.roster-page th, .roster-page td { text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid var(--line); background: white; color: #192c4e; }
+.roster-page th { background: #f3f6fb; font-size: .87rem; color: #50627d; }
+.roster-page th:first-child { width: 66%; }
+.roster-page td:last-child, .rc-option span { color: #50627d; font-family: monospace; }
+.rc-actions, .rc-controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0; }
+.rc-controls { justify-content: flex-end; margin-bottom: 0; }
+.roster-page button {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: #f3f6fb;
-  border: 1px solid #d8e0f0;
-  border-radius: 8px;
-  font-size: 0.95rem;
-}
-
-.roster-name {
-  font-weight: 500;
-  color: #1b1e21;
-  overflow-wrap: anywhere;
-}
-
-.roster-netid {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
-  color: #6b7280;
-}
-
-.roster-locked {
-  font-size: 0.75rem;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  padding: 11px 14px;
+  border: 1px solid #c7d5eb;
+  border-radius: 10px;
+  font: inherit;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: #012169;
-  background: #dde5f5;
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-
-.roster-remove {
-  width: 26px;
-  height: 26px;
-  line-height: 1;
-  font-size: 1.15rem;
-  color: #9ca3af;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 50%;
+  font-size: .94rem;
+  background: white;
+  color: var(--navy);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  margin: 0;
 }
-
-.roster-remove:hover,
-.roster-remove:focus-visible {
-  color: #b91c1c;
-  background: #fee2e2;
-  border-color: #fca5a5;
+.rc-actions button { flex: 1 1 185px; min-height: 58px; }
+.rc-actions svg { font-size: 1.2rem; }
+.roster-page button:hover, .roster-page .rc-option:hover { background: #f1f6ff; color: var(--navy); border-color: #7695cb; }
+.roster-page .rc-primary { background: var(--navy); color: white; padding-inline: 24px; }
+.roster-page .rc-primary:hover { background: #104697; color: white; }
+.roster-page button:disabled { opacity: .5; cursor: not-allowed; }
+.roster-page :is(button,input,select):focus-visible { outline: 3px solid #e89718; outline-offset: 2px; }
+.roster-page label { display: flex; flex-direction: column; gap: 6px; color: #263e66; font-weight: 550; margin: 18px 0 0; }
+.roster-page .rc-option, .rc-change { padding: 12px; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; }
+.roster-page .rc-option { justify-content: flex-start; cursor: pointer; }
+.rc-option span { margin-left: auto; }
+.rc-option:has(:checked) { background: #edf4ff; border-color: #7695cb; }
+.roster-page input[type=checkbox] { width: 19px; height: 19px; margin: 0; accent-color: var(--navy); }
+.rc-change span { flex: 1 1 180px; }
+.roster-page fieldset { padding: 14px; margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.roster-page legend { float: none; width: auto; padding: 0 6px; font-size: 1rem; font-weight: 650; }
+.rc-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.rc-fields label { min-width: 0; margin: 0; font-size: .9rem; }
+.roster-page input:not([type=checkbox]), .roster-page select { width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #aabbd4; background: white; color: #192c4e; border-radius: 8px; }
+.roster-info { padding: 14px; background: #eef5ff; margin: 16px 0; border-radius: 10px; }
+.roster-info-warn, .roster-info-error { background: #fff2e5; color: #813910; }
+.roster-info-success { background: #e4f6ee; color: #12563c; }
+@media (max-width: 680px) {
+  .rc-actions, .rc-fields { display: grid; grid-template-columns: 1fr; }
+  .rc-actions button { justify-content: flex-start; min-height: 46px; }
+  .roster-page td, .roster-page th { padding: 10px 6px; }
+  .roster-page td .rc-badge { display: table; margin: 4px 0 0; }
+  .rc-controls button { flex-grow: 1; }
 }
-
-/* Add-member form */
-
-.roster-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 0.75rem;
-}
-
-.roster-add input {
-  flex: 1 1 140px;
-  min-width: 0;
-  padding: 8px 10px;
-  font-size: 0.95rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.roster-add input:focus-visible {
-  outline: 2px solid #012169;
-  outline-offset: 1px;
-  border-color: #012169;
-}
-
-/* Buttons */
-
-.roster-btn-primary,
-.roster-btn-secondary {
-  padding: 8px 16px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.roster-btn-primary {
-  color: #fff;
-  background: #012169;
-  border: 1px solid #012169;
-}
-
-.roster-btn-primary:hover:not(:disabled) { background: #001a57; }
-
-.roster-btn-secondary {
-  color: #012169;
-  background: #fff;
-  border: 1px solid #c7d2e8;
-}
-
-.roster-btn-secondary:hover:not(:disabled) { background: #f3f6fb; }
-
-.roster-btn-primary:disabled,
-.roster-btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.roster-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Confirmation panel */
-
-.roster-confirm {
-  margin-top: 0.75rem;
-  padding: 12px 14px;
-  border: 1px solid #d8e0f0;
-  border-radius: 8px;
-  background: #fbfcfe;
-  font-size: 0.92rem;
-}
-
-.roster-confirm p { margin: 0 0 0.5rem; }
-.roster-confirm-title { font-weight: 600; color: #012169; }
-.roster-confirm-note { color: #6b7280; font-size: 0.85rem; }
-
-/* Info boxes — every blocked action and error surfaces through these. */
-
-.roster-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 0.75rem;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border-left: 4px solid;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.roster-info-body { flex: 1 1 220px; }
-
-.roster-info a { color: inherit; font-weight: 600; }
-
-.roster-info-info    { background: #eef2fb; border-color: #012169; color: #1f2937; }
-.roster-info-warn    { background: #fff7ed; border-color: #d97706; color: #7c2d12; }
-.roster-info-error   { background: #fef2f2; border-color: #b91c1c; color: #7f1d1d; }
-.roster-info-success { background: #ecfdf5; border-color: #047857; color: #064e3b; }
-
-@media (max-width: 600px) {
-  .roster-row {
-    grid-template-columns: 1fr auto;
-    row-gap: 2px;
-  }
-  .roster-netid { grid-column: 1; grid-row: 2; }
-  .roster-locked,
-  .roster-remove { grid-column: 2; grid-row: 1 / span 2; }
-  .roster-add input { flex-basis: 100%; }
-}
+.rc-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: .92rem; color: #50627d; }
+.rc-summary strong { color: #192c4e; margin-left: 4px; }
+.roster-page span { text-decoration: none; cursor: inherit; }
+.roster-page span:not(.rc-badge) { color: inherit; }

@@ -9,7 +9,7 @@ const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:808
 
 export default function Navbar() {
   const [isNavExpanded, setIsNavExpanded] = useState(false);
-  const { user, setUser } = useUser();
+  const { user, setUser, rosterEnabled } = useUser();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -72,7 +72,6 @@ export default function Navbar() {
             <NavLink
               to="/history"
               className="nav-link"
-              activeclassname="active"
               onClick={closeMenu}
             >
               History
@@ -80,7 +79,6 @@ export default function Navbar() {
             <NavLink
               to="/policy"
               className="nav-link"
-              activeclassname="active"
               onClick={closeMenu}
             >
               Policy
@@ -88,15 +86,18 @@ export default function Navbar() {
             <NavLink
               to="/calendar"
               className="nav-link"
-              activeclassname="active"
               onClick={closeMenu}
             >
               Calendar
             </NavLink>
+            {user.isAuthenticated && rosterEnabled === true && (
+              <NavLink to="/tent-roster" className="nav-link" onClick={closeMenu}>
+                Tent Roster
+              </NavLink>
+            )}
             <NavLink
               to="/faqs"
               className="nav-link"
-              activeClassName="active"
               onClick={closeMenu}
             >
               FAQs
@@ -104,7 +105,6 @@ export default function Navbar() {
             <NavLink
               to="/contacts"
               className="nav-link"
-              activeClassName="active"
               onClick={closeMenu}
             >
               Contact Us
@@ -113,7 +113,6 @@ export default function Navbar() {
               <NavLink
                 to="/tent-check"
                 className="nav-link"
-                activeclassname="active"
                 onClick={closeMenu}
               >
                 Tent Check
@@ -123,7 +122,6 @@ export default function Navbar() {
               <NavLink
                 to="/line-monitor-dashboard"
                 className="nav-link"
-                activeclassname="active"
                 onClick={closeMenu}
               >
                 LM Dashboard
@@ -137,7 +135,6 @@ export default function Navbar() {
                   <NavLink
                     to="/profile"
                     className="nav-link"
-                    activeclassname="active"
                     onClick={closeMenu}
                   >
                     Hello, {user.firstName || 'User'}
@@ -157,7 +154,6 @@ export default function Navbar() {
                 <NavLink
                   to="/login"
                   className="nav-link"
-                  activeclassname="active"
                   onClick={closeMenu}
                 >
                   Sign In
@@ -174,7 +170,6 @@ export default function Navbar() {
                   <NavLink
                     to="/profile"
                     className="nav-link"
-                    activeclassname="active"
                     onClick={closeMenu}
                   >
                     Hello, {user.firstName || 'User'}
@@ -194,7 +189,6 @@ export default function Navbar() {
                 <NavLink
                   to="/login"
                   className="nav-link"
-                  activeclassname="active"
                   onClick={closeMenu}
                 >
                   Sign In

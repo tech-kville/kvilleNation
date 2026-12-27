@@ -16,7 +16,7 @@
   justify-content: space-between;
 
   /* size & centering */
-  width: min(1200px, 100%);
+  width: min(1400px, 100%);
   margin: 0 auto;
   padding: 10px 14px;
 
@@ -128,7 +128,16 @@
 .mobile-auth-links { display: none; }
 .nav-link.no-active.active::after { left: 50%; right: 50%; }
 
-@media (max-width: 900px) {
+@media (min-width: 1101px) {
+  .nav-bubble { white-space: nowrap; gap: 8px; }
+  .nav-bubble .app-name { font-size: clamp(1rem, 1.4vw, 1.25rem); padding-inline: 4px; }
+  .nav-bubble .nav-link { font-size: clamp(.8125rem, 1.12vw, 1rem); padding: .7em .48em; }
+  .nav-section.left .nav-menu { margin-left: 0; gap: 2px; }
+  .nav-section.right { min-width: 0; }
+  .nav-section.right a[href="/profile"] { overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-width: 1100px) {
   .nav-bubble { padding: 10px 12px; }
 
   .nav-toggle { display: block; }
@@ -144,7 +153,8 @@
     border-radius: 16px;
     border: 1px solid rgba(255,255,255,0.08);
     box-shadow: 0 14px 30px rgba(0,0,0,.25);
-    overflow: hidden;
+    max-height: 80vh;
+    overflow-y: auto;
     backdrop-filter: blur(8px);
   }
   .nav-section.left .nav-menu.show{ display: flex; }

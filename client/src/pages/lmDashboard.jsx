@@ -9,6 +9,7 @@ import RoleStats from '../lmDashboardComponents/roleStats.jsx';
 import CheckStatus from '../lmDashboardComponents/checkStatus.jsx';
 import FileUploadCard from '../lmDashboardComponents/fileUploadCard.jsx';
 import TentLinkForm from '../lmDashboardComponents/tentLink.jsx';
+import RosterToggle from '../lmDashboardComponents/rosterToggle';
 import SeasonToggle from '../lmDashboardComponents/seasonToggle.jsx';
 import RosterChanges from '../lmDashboardComponents/rosterChanges.jsx';
 import BlockedTents from '../lmDashboardComponents/blockedTents.jsx';
@@ -27,6 +28,7 @@ export default function LmDashboard() {
         const response = await fetch(`${API_BASE_URL}/api/admin/users`, {
           headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         });
+        if (!response.ok) throw new Error('Unable to load users');
         const data = await response.json();
         setUsers(data);
       } catch (error) {
@@ -99,6 +101,7 @@ export default function LmDashboard() {
         onSuccess={(m) => { setSuccessMessage(m); setErrorMessage(''); }}
         onError={(m) => { setErrorMessage(m); setSuccessMessage(''); }}
       />
+      <RosterToggle />
       <h2 style={{ marginTop: '1rem' }}>Users</h2>
 
       <SearchBox placeholder="Search users..." value={userSearchTerm} onChange={setUserSearchTerm} />

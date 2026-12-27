@@ -21,15 +21,27 @@ jest.mock('../../lib/airtableTents', () => {
   };
 });
 
+jest.mock('../../models/RosterSettings', () => ({
+  isEnabled: jest.fn().mockResolvedValue(true),
+  updateOne: jest.fn(),
+}));
+jest.mock('../../models/profileModel', () => ({ exists: jest.fn() }));
+const settings = require('../../models/RosterSettings');
+const profiles = require('../../models/profileModel');
+
 jest.mock('../../models/RosterChange', () => ({ create: jest.fn() }));
 
+jest.mock('../../lib/rosterLease', () => ({
+  acquireRosterLease: jest.fn(async () => ({ release: jest.fn(), expiresAt: new Date(Date.now() + 60000) })),
+}));
 jest.mock('../../lib/blockedTentNotifier', () => ({
+  notifyDuplicate: jest.fn(),
   notifyIfBlocked: jest.fn().mockResolvedValue({ notified: true }),
 }));
 
 const airtable = require('../../lib/airtableTents');
 const RosterChange = require('../../models/RosterChange');
-const { notifyIfBlocked } = require('../../lib/blockedTentNotifier');
+const { notifyDuplicate, notifyIfBlocked } = require('../../lib/blockedTentNotifier');
 const { setCheckInProgress } = require('../../lib/checkState');
 const rosterRoutes = require('../rosterRoutes');
 
@@ -37,8 +49,10 @@ const CAPTAIN = 'jd123';
 const MEMBER = 'js456';
 const OUTSIDER = 'zz999';
 
-const today = () => new Date().toISOString().slice(0, 10);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Match the Eastern calendar day even after midnight UTC.
+const easternDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' });
+const daysAgo = n => easternDate.format(Date.now() - n * 86400000);
+const today = () => daysAgo(0);
 
 function makeTent(overrides = {}) {
   return {
@@ -188,6 +202,45 @@ describe('PATCH /my-tent', () => {
     return tent;
   };
 
+  it('reads only the specified record for a new client and rechecks its captain', async () => {
+    const tent = withCaptainTent();
+    const body = { ...savePayload(tent, CURRENT_ROSTER.slice(0, 2)), tentId: tent.id };
+    const denied = await call('PATCH', '/api/roster/my-tent', { netID: MEMBER, body });
+    expect(denied.status).toBe(403);
+    expect(airtable.patchTent).not.toHaveBeenCalled();
+    const saved = await call('PATCH', '/api/roster/my-tent', { netID: CAPTAIN, body });
+    expect(saved.status).toBe(200);
+    expect(airtable.fetchAllTents).not.toHaveBeenCalled();
+    expect(airtable.fetchTentById).toHaveBeenCalledWith(tent.id);
+  });
+
+  it('returns a retry time without writing during congestion', async () => {
+    const tent = withCaptainTent();
+    airtable.fetchTentById.mockRejectedValueOnce({ retryAfterSeconds: 2 });
+    const res = await call('PATCH', '/api/roster/my-tent', {
+      netID: CAPTAIN, body: { ...savePayload(tent, CURRENT_ROSTER), tentId: tent.id },
+    });
+    expect(res.status).toBe(429);
+    expect(res.body.retryAfterSeconds).toBe(2);
+    expect(airtable.patchTent).not.toHaveBeenCalled();
+  });
+
+  it.each(['add', 'swap'])('blocks a cross-tent %s without disclosing the other tent', async action => {
+    const tent = withCaptainTent();
+    const other = makeTent({ id: 'rec2', name: 'Private tent', captain: 'other', netIDs: 'other, NG001 ' });
+    airtable.fetchAllTents.mockResolvedValue([tent, other]);
+    const next = action === 'add' ? [...CURRENT_ROSTER] : CURRENT_ROSTER.slice(0, 2);
+    next.push({ name: 'New', netID: 'ng001' });
+    const res = await call('PATCH', '/api/roster/my-tent', {
+      netID: CAPTAIN, body: { ...savePayload(tent, next), tentId: tent.id },
+    });
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'cross-tent', netIDs: ['ng001'] });
+    expect(JSON.stringify(res.body)).not.toContain(other.name);
+    expect(airtable.patchTent).not.toHaveBeenCalled();
+    expect(notifyDuplicate).toHaveBeenCalledWith({ netID: 'ng001', tents: [tent, other] }, CAPTAIN);
+  });
+
   it('saves an added member and keeps the two columns aligned', async () => {
     const tent = withCaptainTent();
     const next = [...CURRENT_ROSTER, { name: 'New Guy', netID: 'ng001' }];
@@ -201,7 +254,7 @@ describe('PATCH /my-tent', () => {
     expect(airtable.patchTent).toHaveBeenCalledWith('recTENT1', {
       Members: 'Jane Doe, John Smith, Amy Lu, New Guy',
       netIDs: 'jd123, js456, al789, ng001',
-    });
+    }, expect.any(Function));
     expect(res.body.tent.roster).toEqual(next);
     expect(res.body.added).toEqual([{ name: 'New Guy', netID: 'ng001' }]);
   });
@@ -215,7 +268,7 @@ describe('PATCH /my-tent', () => {
     expect(airtable.patchTent).toHaveBeenCalledWith('recTENT1', {
       Members: 'Jane Doe, Amy Lu',
       netIDs: 'jd123, al789',
-    });
+    }, expect.any(Function));
   });
 
   it('writes an audit record after the Airtable write succeeds', async () => {
@@ -383,7 +436,7 @@ describe('roster edits pause during a tent check', () => {
     const res = await call('GET', '/api/roster/my-tent', { netID: CAPTAIN });
 
     expect(res.body.canEdit).toBe(false);
-    expect(res.body.reason).toBe('check-in-progress');
+    expect(res.body.reason).toBe('temporarily-locked');
   });
 
   it('refuses a save that lands mid-check, leaving Airtable untouched', async () => {
@@ -398,7 +451,7 @@ describe('roster edits pause during a tent check', () => {
     });
 
     expect(res.status).toBe(409);
-    expect(res.body.code).toBe('check-in-progress');
+    expect(res.body.code).toBe('temporarily-locked');
     expect(airtable.patchTent).not.toHaveBeenCalled();
   });
 
@@ -506,5 +559,38 @@ describe('GET /changes', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(rows);
+  });
+});
+
+describe('opening day', () => {
+  it.each(['GET', 'PATCH'])('rejects %s by direct link before Airtable when hidden', async method => {
+    settings.isEnabled.mockResolvedValueOnce(false);
+    const res = await call(method, '/api/roster/my-tent', { netID: CAPTAIN, body: method === 'PATCH' ? {} : undefined });
+    expect(res.status).toBe(404);
+    expect(airtable.fetchAllTents).not.toHaveBeenCalled();
+    expect(airtable.patchTent).not.toHaveBeenCalled();
+  });
+
+  it('fails closed during a settings outage', async () => {
+    settings.isEnabled.mockRejectedValueOnce(new Error('offline'));
+    expect((await call('GET', '/api/roster/my-tent', { netID: MEMBER })).status).toBe(503);
+    expect(airtable.fetchAllTents).not.toHaveBeenCalled();
+  });
+
+  it('requires a current admin role even with a previously privileged token', async () => {
+    profiles.exists.mockResolvedValueOnce(null);
+    const res = await call('PUT', '/api/roster/availability', {
+      netID: CAPTAIN, claims: { isSuperUser: true }, body: { enabled: true },
+    });
+    expect(res.status).toBe(403);
+    expect(settings.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('allows an administrator to set visibility to %s', async enabled => {
+    profiles.exists.mockResolvedValueOnce({ _id: 'admin' });
+    const res = await call('PUT', '/api/roster/availability', { netID: CAPTAIN, body: { enabled } });
+    expect(res.body).toEqual({ enabled });
+    expect(settings.updateOne).toHaveBeenCalledWith({ _id: 'tent-roster' },
+      { $set: { enabled, updatedBy: CAPTAIN } }, { upsert: true });
   });
 });

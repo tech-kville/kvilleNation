@@ -14,11 +14,9 @@ const Home = () => {
     standing: '',
     nextOpponent: '',
     rank: '',
-    numTents: null,
   });
   const [tentLink, setTentLink] = useState('');
   const [linkActive, setLinkActive] = useState(false);
-  const [inSeason, setInSeason] = useState(null);
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/tent-link`)
@@ -28,19 +26,7 @@ const Home = () => {
         setLinkActive(linkData.active ?? false);
       })
       .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API_BASE_URL}/api/season-status`)
-      .then((res) => res.json())
-      .then((statusData) => {
-        setInSeason(!!statusData.inSeason);
-      })
-      .catch(() => {
-        setInSeason(true); // fallback if error
-      });
   }, [API_BASE_URL]);
-
 
   const handleRegisterClick = () => {
     if (tentLink) {
@@ -66,9 +52,8 @@ const Home = () => {
         const awayTeam = teamData.nextEvent[0].competitions[0].competitors[1].team.displayName;
         nextOpponent = homeTeam === "Duke Blue Devils" ? awayTeam : homeTeam;
 
-        let numTents = 0; // Fetch this value later
 
-        setData({ record, standing, nextOpponent, rank, numTents });
+        setData({ record, standing, nextOpponent, rank });
       } catch (error) {
         console.error('Error fetching data: ', error);
       }
@@ -76,49 +61,6 @@ const Home = () => {
 
     fetchData();
   }, []);
-  useEffect(() => {
-  // Don't do anything until we've actually loaded season status
-  if (inSeason === null) return;
-
-  let cancelled = false;
-
-  const fetchTentsCount = async () => {
-    try {
-      if (!inSeason) {
-        // Off-season: force 0 and skip the API call
-        if (!cancelled) {
-          setData((prevData) => ({ ...prevData, numTents: 0 }));
-        }
-        return;
-      }
-
-      // In-season: fetch real tent count
-      const response = await axios.get(`${API_BASE_URL}/api/tent-checks`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
-
-      if (cancelled) return; // ignore if effect has been cleaned up
-
-      const tents = response.data;
-      setData((prevData) => ({ ...prevData, numTents: tents.length }));
-    } catch (error) {
-      if (!cancelled) {
-        console.error('Error fetching tent count:', error);
-      }
-    }
-  };
-
-  fetchTentsCount();
-
-  return () => {
-    // this will be run before the next effect or on unmount,
-    // so old async calls won't update state
-    cancelled = true;
-  };
-}, [inSeason, API_BASE_URL]);
-
   return (
     <>
     <div className="all-of-home">
@@ -145,10 +87,6 @@ const Home = () => {
                 <div className="stat-box">
                 <div>NEXT OPPONENT</div>
                 <div className='dukeStats'>{data.nextOpponent || "TBD"}</div>
-                </div>
-                <div className="stat-box">
-                <div>NUMBER OF TENTS IN K-VILLE</div>
-                <div className='dukeStats'>{data.numTents ?? "TBD"}</div>
                 </div>
             </div>
         </div>

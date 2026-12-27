@@ -1,10 +1,12 @@
 const express = require('express');
 const kvilleProfiles = require('../models/profileModel');
 const authenticateToken = require('../middleware/authenticateToken'); // Middleware
+const requireSuperUser = require('../middleware/requireSuperUser');
 const router = express.Router();
+router.use(authenticateToken, requireSuperUser);
 
 // Route to get all users
-router.get('/users', authenticateToken, async (req, res) => {
+router.get('/users', async (req, res) => {
   try {
     const users = await kvilleProfiles.find({}, 'netID firstName lastName email isLineMonitor isSuperUser');
     res.json(users);
@@ -15,7 +17,7 @@ router.get('/users', authenticateToken, async (req, res) => {
 });
 
 // Route to update user role
-router.post('/update-role', authenticateToken, async (req, res) => {
+router.post('/update-role', async (req, res) => {
   const { netID, field, value } = req.body;
 
   // Validate field
@@ -34,7 +36,7 @@ router.post('/update-role', authenticateToken, async (req, res) => {
       return res.status(404).send({ error: 'User not found' });
     }
 
-    res.status(200).send({ message: `${field} updated successfully`, user });
+    res.status(200).send({ message: `${field} updated successfully` });
   } catch (error) {
     console.error('Error updating role:', error);
     res.status(500).send({ error: 'Internal server error' });

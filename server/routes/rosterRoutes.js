@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 
 const authenticateToken = require('../middleware/authenticateToken');
+const requireSuperUser = require('../middleware/requireSuperUser');
+const RosterSettings = require('../models/RosterSettings');
 const RosterChange = require('../models/RosterChange');
 const {
   fetchAllTents,
@@ -17,7 +19,9 @@ const {
 } = require('../lib/roster');
 const { getEditWindow } = require('../lib/rosterWindow');
 const { diagnoseTent } = require('../lib/tentDiagnostics');
-const { notifyIfBlocked } = require('../lib/blockedTentNotifier');
+const { conflictsFor, duplicateMemberships } = require('../lib/tentMembership');
+const { acquireRosterLease } = require('../lib/rosterLease');
+const { notifyDuplicate, notifyIfBlocked } = require('../lib/blockedTentNotifier');
 const { isCheckInProgress } = require('../lib/checkState');
 
 const CONTACT = 'tenting.kville@gmail.com';
@@ -69,7 +73,27 @@ function resolvePermission(tent, isCaptain) {
   return { canEdit: window.isOpen, reason: window.reason, window };
 }
 
+function forbidden(res) {
+  return res.status(403).json({
+    error: `Only a tent's captain can edit its roster. Please email ${CONTACT}.`,
+    code: 'not-captain',
+  });
+}
+
+function locked(res) {
+  return res.status(409).json({
+    error: `Roster changes are temporarily locked. Please try again in 30 minutes or email ${CONTACT} with your requested roster change.`,
+    code: 'temporarily-locked',
+  });
+}
+
 function handleAirtableError(res, error, context) {
+  if (error.retryAfterSeconds) {
+    res.set('Retry-After', String(error.retryAfterSeconds));
+    return res.status(429).json({ code: 'busy', retryAfterSeconds: error.retryAfterSeconds });
+  }
+  if (error.code === 'roster-disabled') return res.status(404).json({ code: error.code });
+  if (error.code === 'temporarily-locked') return locked(res);
   if (error instanceof AirtableConfigError) {
     return res.status(500).json({
       error: 'Airtable config not set',
@@ -83,14 +107,52 @@ function handleAirtableError(res, error, context) {
   });
 }
 
+router.get('/availability', authenticateToken, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json({ enabled: await RosterSettings.isEnabled() });
+  } catch {
+    res.status(503).json({ error: 'Could not load roster settings.' });
+  }
+});
+
+router.put('/availability', authenticateToken, requireSuperUser, async (req, res) => {
+  const enabled = req.body?.enabled;
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'Expected true or false.' });
+  try {
+    await RosterSettings.updateOne({ _id: 'tent-roster' },
+      { $set: { enabled, updatedBy: req.user.netID } }, { upsert: true });
+    res.json({ enabled });
+  } catch {
+    res.status(503).json({ error: 'Could not save roster settings.' });
+  }
+});
+
+router.use('/my-tent', authenticateToken, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    if (!await RosterSettings.isEnabled()) return res.status(404).json({ code: 'roster-disabled' });
+    next();
+  } catch {
+    res.status(503).json({ error: 'Roster unavailable.' });
+  }
+});
+
 /**
  * GET /api/roster/my-tent
  * The caller's tent plus whether they may currently edit it.
  * Resolved server-side so the client never downloads every tent's roster.
  */
-router.get('/my-tent', authenticateToken, async (req, res) => {
+router.get('/my-tent', async (req, res) => {
   try {
     const tents = await fetchAllTents();
+    if (req.query.view === 'profile') {
+      const me = norm(req.user.netID);
+      const memberTent = me && tents.find(t => parseRoster(t.members, t.netIDs).some(m => norm(m.netID) === me));
+      if (!memberTent) return res.json({ tent: null });
+      const { name, captain, captainName, order, type, numberOfMisses } = memberTent;
+      return res.json({ tent: { name, captain, captainName, order, type, numberOfMisses } });
+    }
     const { tent, isCaptain } = findTentForUser(tents, req.user.netID);
 
     if (!tent) {
@@ -113,7 +175,7 @@ router.get('/my-tent', authenticateToken, async (req, res) => {
       tent: presentTent(tent),
       isCaptain,
       canEdit: canEdit && !checkRunning,
-      reason: checkRunning && canEdit ? 'check-in-progress' : reason,
+      reason: checkRunning && canEdit ? 'temporarily-locked' : reason,
       window,
       dataProblem: isCaptain && !diagnosis.ok,
     });
@@ -131,7 +193,7 @@ router.get('/my-tent', authenticateToken, async (req, res) => {
  * them is what stops a captain with a stale page open from silently clobbering
  * an edit a VP just made in Airtable.
  */
-router.patch('/my-tent', authenticateToken, async (req, res) => {
+router.patch('/my-tent', async (req, res) => {
   const { roster, expectedMembers, expectedNetIDs } = req.body || {};
 
   if (!Array.isArray(roster)) {
@@ -141,20 +203,17 @@ router.patch('/my-tent', authenticateToken, async (req, res) => {
     });
   }
 
+  let lease;
   try {
-    const tents = await fetchAllTents();
-    const { tent, isCaptain } = findTentForUser(tents, req.user.netID);
-
-    if (!tent || !isCaptain) {
-      return res.status(403).json({
-        error: `Only a tent's captain can edit its roster. Please email ${CONTACT}.`,
-        code: 'not-captain',
-      });
+    // New clients send a record locator. Always authorize against the live row.
+    let recordId = req.body.tentId;
+    if (recordId == null) {
+      const { tent, isCaptain } = findTentForUser(await fetchAllTents(), req.user.netID);
+      if (!isCaptain) return forbidden(res);
+      recordId = tent.id;
     }
-
-    // Re-read the record: it is the basis for both the window check and the
-    // staleness check, so a Start Date a VP just changed is respected too.
-    const current = await fetchTentById(tent.id);
+    if (typeof recordId !== 'string' || !/^rec[a-zA-Z0-9]+$/.test(recordId)) return forbidden(res);
+    const current = await fetchTentById(recordId);
     if (!current) {
       return res.status(404).json({
         error: `This tent no longer exists in Airtable. Please email ${CONTACT}.`,
@@ -162,14 +221,8 @@ router.patch('/my-tent', authenticateToken, async (req, res) => {
       });
     }
 
-    // A roster must not shift under a Line Monitor who is part-way through
-    // checking it, so saves pause for the duration of a check.
-    if (isCheckInProgress()) {
-      return res.status(409).json({
-        error: 'A tent check is in progress. Roster changes are paused until it ends — please try again shortly.',
-        code: 'check-in-progress',
-      });
-    }
+    if (!norm(current.captain) || norm(current.captain) !== norm(req.user.netID)) return forbidden(res);
+    if (isCheckInProgress()) return locked(res);
 
     const window = getEditWindow(current.startDate);
     if (!window.isOpen) {
@@ -206,8 +259,7 @@ router.patch('/my-tent', authenticateToken, async (req, res) => {
       return res.status(409).json({
         error:
           `Your tent's roster data needs a fix that only the VPs of Tenting can make. ` +
-          `They have been notified automatically — no need to email, but you can reach ` +
-          `them at ${CONTACT} if it is urgent.`,
+          `Please email ${CONTACT} for help.`,
         code: 'data-problem',
         problems: diagnosis.problems.map((p) => p.message),
       });
@@ -227,15 +279,47 @@ router.patch('/my-tent', authenticateToken, async (req, res) => {
       });
     }
 
+    const { added, removed } = diffRosters(currentRoster, nextRoster);
+    lease = await acquireRosterLease(current.id, added);
+    if (added.length) {
+      // Do not reuse a listing started before the Atlas reservations.
+      const tents = await fetchAllTents({ fresh: true });
+      const conflicts = conflictsFor(added, current, tents);
+      if (conflicts.length) {
+        for (const conflict of conflicts) void notifyDuplicate(conflict, req.user.netID);
+        return res.status(409).json({
+          code: 'cross-tent',
+          netIDs: conflicts.map(c => c.netID),
+          error: 'A NetID is already associated with another tent.',
+        });
+      }
+      const latest = tents.find(t => t.id === current.id);
+      if (!latest || norm(latest.captain) !== norm(req.user.netID)) return forbidden(res);
+      if (latest.members !== current.members || latest.netIDs !== current.netIDs ||
+          latest.startDate !== current.startDate) {
+        return res.status(409).json({ code: 'stale', error: 'Your roster changed. Reload to continue.' });
+      }
+    }
     const next = serializeRoster(nextRoster);
     const updated = await patchTent(current.id, {
       Members: next.members,
       netIDs: next.netIDs,
+    }, async () => {
+      if (!await RosterSettings.isEnabled()) {
+        throw Object.assign(new Error('Roster unavailable'), { code: 'roster-disabled' });
+      }
+      if (Date.now() + 12000 >= lease.expiresAt.getTime()) {
+        throw Object.assign(new Error('Reservation expired'), { retryAfterSeconds: 2 });
+      }
+      // The lock may have changed while waiting for an Airtable request slot.
+      if (isCheckInProgress() || !getEditWindow(current.startDate).isOpen) {
+        throw Object.assign(new Error('Roster locked'), { code: 'temporarily-locked' });
+      }
     });
 
     // Logged only after Airtable accepts the write, so the audit trail always
     // reflects what actually landed.
-    const { added, removed } = diffRosters(currentRoster, nextRoster);
+
     try {
       await RosterChange.create({
         tentRecordId: current.id,
@@ -265,6 +349,8 @@ router.patch('/my-tent', authenticateToken, async (req, res) => {
     });
   } catch (error) {
     return handleAirtableError(res, error, 'Error saving roster');
+  } finally {
+    if (lease) await lease.release();
   }
 });
 
@@ -282,8 +368,17 @@ router.get('/blocked', authenticateToken, async (req, res) => {
 
   try {
     const tents = await fetchAllTents();
+    const duplicates = duplicateMemberships(tents);
     const blocked = tents
-      .map((tent) => ({ tent, diagnosis: diagnoseTent(tent) }))
+      .map(tent => {
+        const diagnosis = diagnoseTent(tent);
+        for (const conflict of duplicates.filter(c => c.tents.includes(tent))) {
+          diagnosis.ok = false;
+          diagnosis.problems.push({ code: 'cross-tent', message:
+            `${conflict.netID} is listed on tents ${conflict.tents.map(t => t.order).join(', ')}.` });
+        }
+        return { tent, diagnosis };
+      })
       .filter(({ diagnosis }) => !diagnosis.ok)
       .map(({ tent, diagnosis }) => ({
         id: tent.id,
