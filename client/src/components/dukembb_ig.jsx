@@ -35,7 +35,7 @@ const InstagramEmbedDukeMBB = () => {
       <div style={{ padding: '16px' }}>
         <a href="https://www.instagram.com/dukembb/?utm_source=ig_embed&amp;utm_campaign=loading"
            style={{ background: '#FFFFFF', lineHeight: '0', padding: '0 0', textAlign: 'center', textDecoration: 'none', width: '100%' }}
-           target="_blank">
+           target="_blank" rel="noreferrer">
           View this profile on Instagram
         </a>
       </div>
@@ -54,7 +54,7 @@ const InstagramEmbedDukeMBB = () => {
       }}>
         <a href="https://www.instagram.com/dukembb/?utm_source=ig_embed&amp;utm_campaign=loading"
            style={{ color: '#c9c8cd', fontFamily: 'Arial,sans-serif', fontSize: '14px', fontStyle: 'normal', fontWeight: 'normal', lineHeight: '17px' }}
-           target="_blank">
+           target="_blank" rel="noreferrer">
           Duke Men’s Basketball (@dukembb) • Instagram photos and videos
         </a>
       </p>

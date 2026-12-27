@@ -44,7 +44,7 @@ const InstagramEmbedKvilleNation = () => {
              alignItems: 'center',
              justifyContent: 'center'
            }}
-           target="_blank">
+           target="_blank" rel="noreferrer">
           View this profile on Instagram
         </a>
       </div>
@@ -70,7 +70,7 @@ const InstagramEmbedKvilleNation = () => {
              fontWeight: 'normal',
              lineHeight: '17px'
            }}
-           target="_blank">
+           target="_blank" rel="noreferrer">
           K-Ville Nation (@kville_official) • Instagram photos and videos
         </a>
       </p>

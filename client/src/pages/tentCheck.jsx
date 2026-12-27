@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useContext, useCallback} from 'react';
+import React, { useState, useEffect, useContext, useMemo } from 'react';
 import { io } from 'socket.io-client';
 import axios from 'axios';
 import '../styles/tentCheck.css'; 
 import UserContext from '../userContext';
 import {debounce} from 'lodash';
-import { flushSync } from 'react-dom';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 const socket = io(API_BASE_URL, { withCredentials: true });
@@ -145,8 +144,14 @@ export default function TentCheck() {
       // The server will emit 'checkEnded', which resets everything
     }
   }, [isCheckStarted, tents]);
-  const toggleExcludedName = useCallback(
-    debounce((name) => {
+  const debounceEmit = useMemo(
+    () => debounce((event, data) => {
+      socket.emit(event, data);
+    }, 200),
+    []
+  );
+  const toggleExcludedName = useMemo(
+    () => debounce((name) => {
       setExcludedNames((prev) => {
         const updated = prev.includes(name)
           ? prev.filter((n) => n !== name)
@@ -155,7 +160,7 @@ export default function TentCheck() {
         return updated;
       });
     }, 200),
-    []
+    [debounceEmit]
   );
   const getCurrentDateTime = () => {
     const dateTimeStr = new Intl.DateTimeFormat('en-US', {
@@ -232,12 +237,6 @@ export default function TentCheck() {
       return newVal;
     });
   };
-  const debounceEmit = useCallback(
-    debounce((event, data) => {
-      socket.emit(event, data);
-    }, 200),
-    []
-  );
   const toggleSelection = (tentId, member) => {
     // If the member is in excludedNames, bail out
     if (excludedNames.includes(member)) {

@@ -13,7 +13,7 @@ function TentLinkForm({ onSuccess, onError }) {
         setActive(data.active ?? false);
       })
       .catch(() => {});
-  }, []);
+  }, [API_BASE_URL]);
 
   const handleSave = async () => {
     try {

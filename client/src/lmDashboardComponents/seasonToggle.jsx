@@ -4,6 +4,7 @@ const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 export default function SeasonToggle({ onSuccess, onError }) {
   const [inSeason, setInSeason] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -16,7 +17,7 @@ export default function SeasonToggle({ onSuccess, onError }) {
         setInSeason(!!data.inSeason);
       } catch (err) {
         console.error(err);
-        onError?.('Could not load season status.');
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -57,6 +58,7 @@ export default function SeasonToggle({ onSuccess, onError }) {
     }
   };
 
+  if (loadError) return <p role="alert">Could not load season status. Refresh to retry.</p>;
   if (loading) return <div className="card">Loading season status…</div>;
 
   return (

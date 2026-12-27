@@ -45,7 +45,7 @@ export default function CheckStatus({ onSuccess, onError, autoRefreshMs = 10000 
 
   return (
     <div className="card">
-      <div className="check-status-row">
+      <div className="check-status-row" aria-busy={loading}>
         <span className={`pill ${status.isCheckInProgress ? 'pill-live' : 'pill-idle'}`}>
           {status.isCheckInProgress ? 'Check In Progress' : 'Idle'}
         </span>
