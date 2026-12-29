@@ -31,19 +31,37 @@ function FAQs() {
           a: (
             <div>
               <p>
-                Register for the walk-up line (WUL)! The walk-up line is a process that students partake
-                in to gain entry to home games (with the exception of the UNC game). To register, one-third
-                of your group must visit the Line Monitor table at the front of K-Ville in order to be added to 
-                the list. When registering, you will give your group size as a multiple of three, rounding up when
+                There are two ways for undergraduate students to gain entry to
+                home Duke basketball games: the Registration Line and the
+                Tip-Off Line.
+              </p>
+              <p>
+                <strong>Registration Line:</strong> The Registration Line opens
+                at 7an on game day and closes two hours before tip-off.
+                To register, at least one-third of your group must visit the
+                Line Monitor registration table near the Krzyzewskiville sign.
+                When registering, you will give your group size as a multiple of three, rounding up when
                 necessary. Once your group is registered, one-third of your group must be in K-Ville at all times.
                 For example: a group of 10 people would register as a group of 12, and 4 of them must
                 be in K-Ville at all times. When you first check in for your group, you will be required to
                 show your Duke Card; there is no need to check out when your shift is over. Additionally, 
                 checks will be called by Line Monitors at random points throughout the day; there is 
-                <strong> no </strong> grace period between checks.
+                <strong> no </strong> grace period between checks. Two hours
+                before tip-off, groups will assemble in order on the sidewalk
+                closest to Wilson Gym.
               </p>
               <p>
-                For most games, WUL registration is open from 7am on game day until two hours before game time.
+                <strong>Tip-Off Line:</strong> If you are unable to spend time
+                in K-Ville throughout the day, you can join the Tip-Off Line
+                beginning two hours before tip-off. Simply obtain a wristband
+                from a Line Monitor and join the line on the sidewalk closest
+                to Card Lot. No registration is required, and no checks will
+                be called. Students in the Registration Line will be admitted
+                first, followed by students in the Tip-Off Line as capacity
+                allows. The Tip-Off Line closes at tip-off.
+              </p>
+              <p>
+                For most games, registration is open from 7am on game day until two hours before game time.
                 Different rules and start times will apply for "Designated Big Games." The specific games for the
                 current season can be found in the policy, but will be further communicated by the Head Line Monitors
                 and VPs of Gameday throughout. Two hours before the scheduled game start time, your entire group must
@@ -51,7 +69,7 @@ function FAQs() {
               </p>
               <p>
                 <strong>
-                For a more detailed description of the walk-up line, please see Section 2 of our{" "}
+                For a more detailed description of the line-up process, please see Section 2 of our{" "}
                 <Link to="/policy">Official Policy</Link>.
                 </strong>
               </p>
@@ -77,8 +95,8 @@ function FAQs() {
                 <strong>White: 2 tent members in K-Ville at night, 1 during the day</strong>
               </p>               
               <p> 
-                Note that for Black tenting, if more than 80 tents indicate interest, there will be a Duke MBB-related trivia test
-                based on the current season in order to earn a spot in K-Ville. For White tenting, you must earn your spot by participating
+                Note that for Black tenting, if more than 80 Black tents indicate interest, there will be a Duke MBB-related trivia test
+                based on the current season in order to earn a spot in K-Ville. For White Tenting, you must earn your spot by participating
                 in a scavenger hunt called Race to the Secret Spots. Further information will be communicated by the Head Line Monitors and 
                 VPs of Tenting during the tenting season. 
               </p>
@@ -96,10 +114,10 @@ function FAQs() {
           a: (
             <div>
               <p>
-              The Black Tenting Test (“Entry Test”) will occur if more than 80 tents register for Black tenting
+              The Black Tenting Test (“Entry Test”) will occur if more than 80 Black tents register for Black Tenting
               within the first 48 hours of tent registration; test content will be based on the current Duke MBB
-              season only. Tents that score within the top 70 will receive a Black tenting spot, and tents scoring
-              71-80 will receive a Blue tenting spot in the order of their score.
+              season only. Tents that score within the top 70 will receive a Black Tenting spot, and tents scoring
+              71-80 will receive a Blue Tenting spot in the order of their score.
               </p>
               <p>
               The Ordering Test happens every year and is only for Black tenters. In contrast to the entry test, 
@@ -115,7 +133,7 @@ function FAQs() {
               <p>
               This is only relevant if there is NOT an entry test in a given season. “Dirty Tenting” means that your tent began
               tenting after the first day of a tenting period (either Black or Blue). For instance, a tent starting in the middle
-              of Black tenting would be classified as a Dirty Black tent.
+              of Black Tenting would be classified as a Dirty Black tent.
               </p>
               <p>
               Dirty Black tents starting after the beginning of the Black Tenting period, but before the start of Blue Tenting, will
@@ -136,7 +154,8 @@ function FAQs() {
           q: "Can we change who is in our tent after we have registered our tent?",
           a: (
             <p>
-            Each tent will have a five-day period after they begin tenting during which they can change their roster. 
+            Each tent will have a five-day period after they begin tenting during which they can change their roster. Tent captains must
+            make roster changes by accessing the "Tent Roster" tab on the K-Ville Nation website.
             After those five days, any roster changes must be emailed to tenting.kville@gmail.com and be approved by the VPs
             of Tenting and/or Head Line Monitors. If you are using tenting equipment from the K-Ville Loaner Program, the deadline
             to switch into or out of a group is designated in the policy.
@@ -148,7 +167,7 @@ function FAQs() {
           a: (
             <div>
               <p>
-              As a reminder, there is <strong> no </strong> grace for WUL–the following conditions only apply
+              As a reminder, there is <strong> no </strong> grace for the Registration Line following conditions only apply
               to those tenting for the UNC game. Grace will occur: 
               </p>
               <p>
@@ -169,7 +188,7 @@ function FAQs() {
                 <strong> At any time, for any length at the discretion of the Head Line Monitors. </strong>
               </p>
               <p>
-                Note that grace will <strong> always </strong> be communicated by Line Monitors in the shared Slack channel, 
+                Note that grace will <strong> always </strong> be communicated by Line Monitors in the shared GroupMe channel, 
                 which will be sent to all tenters early in the spring semester.
               </p>
             </div>
@@ -191,7 +210,7 @@ function FAQs() {
               <p>
                 Yes! For financial concerns, the Tenting Loaner Program is available to provide tenters with free equipment such as sleeping bags,
                 lanterns, etc. Need-related assessments will be conducted by Student Involvement and Leadership and details on how to apply 
-                will be sent out near the end of the fall semester. For accessibility accommodations needed for WUL, tenting, accessible seating in
+                will be sent out near the end of the fall semester. For accessibility accommodations needed for the Registration Line, tenting, accessible seating in
                 Cameron, etc., please reach out to the Head Line Monitors (headlinemonitor@gmail.com) or our representative in the SDAO office (leigh.millar@duke.edu). 
               </p>
               <p>
